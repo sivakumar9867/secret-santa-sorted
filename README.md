@@ -1,185 +1,173 @@
 # Secret Santa, Sorted
 
-**A serverless Secret Santa gift-exchange application built with AWS.**
+Secret Santa, Sorted is a browser-based gift-exchange application with an AWS serverless backend. Organisers create an exchange, add participants, and generate assignments. Participants use private links to view their own draw and manage gift preferences.
 
-Secret Santa, Sorted helps an organiser create a gift exchange, add participants, generate random assignments, and share private links so each participant can view only their own draw.
+> **Deployment status:** Screenshots in this repository document application behavior and AWS resources at the time of capture. They do not establish whether the application is currently deployed. Verify the current AWS state before using any historical endpoint or resource information.
 
-The project was built by **Team ByteForce** for **Winter Hacks 2026**, organised by **WeMakeDevs × AWS Builder Center**.
+## Features
 
-> **Project status:** The application was deployed and its main workflow was exercised during development. The AWS stack was subsequently deleted, so the repository should be treated as the source code and deployment documentation—not as a currently hosted live application.
+- Create an exchange with a name, organiser name, budget, and date.
+- Add participants with optional email addresses.
+- Generate a one-to-one assignment with no self-assignment.
+- Give each participant a private link to their draw.
+- Let participants view their recipient’s wishlist and save their own.
+- Validate required fields and reject invalid or expired access tokens.
 
-## Project Overview
+An exchange requires at least two participants and supports up to 40. The budget must be positive and no greater than 1,000,000; the application does not specify a currency. Participant links expire after 30 days. Email addresses are optional participant details; the application does not send email.
 
-Traditional Secret Santa exchanges can involve manual name drawing and sharing results individually. This project provides a small web application that manages the exchange workflow while keeping each participant's assignment private.
+## Workflows
 
-The organiser creates an event with a name, budget, and exchange date, then adds participants. The application generates a random assignment in which nobody is assigned to themselves. Each participant uses an individual private link to view their recipient and manage their wishlist.
+### Organiser
 
-## Objectives
+1. Create an exchange. The organiser token is returned once; save it securely.
+2. Add participants and copy each private link when it is returned.
+3. Generate assignments after adding at least two participants. Participants can no longer be added after assignment.
 
-- Simplify the creation and management of a Secret Santa exchange.
-- Generate random assignments without self-assignment.
-- Keep participant draws private through individual access links.
-- Avoid requiring participant accounts or passwords.
-- Use managed AWS services and a serverless backend.
-- Keep the infrastructure reproducible through AWS SAM and CloudFormation.
+The organiser shares participant links manually. There is no organiser sign-in or recovery flow.
 
-## Key Features
+### Participant
 
-- **Exchange creation:** Set the event name, organiser name, budget, and exchange date.
-- **Participant management:** Add participants to an open exchange.
-- **Random assignment:** Generate a shuffled assignment in which no participant receives their own name.
-- **Private participant access:** Give each participant a unique link for viewing their own draw.
-- **Wishlist support:** Participants can save and update gift preferences.
-- **Input validation:** Validate required event fields, budget, date, participant details, and wishlist length.
-- **Token expiry:** Participant access records include a 30-day expiry.
-- **No participant accounts:** Participants do not need to register or sign in.
+1. Open the private link provided by the organiser.
+2. View exchange details and, once assignments are generated, the recipient’s name and wishlist.
+3. Optionally save gift preferences to the participant’s own wishlist.
 
-## Application Workflow
+A private link is a bearer credential: anyone who has it may access that participant’s page until the link expires.
 
-1. The organiser creates an exchange.
-2. The application returns an organiser token. It is shown once and must be saved securely.
-3. The organiser adds participants and copies each participant's private link.
-4. Participants open their own links and can add gift preferences to their wishlists.
-5. The organiser generates the assignments after at least two participants have been added.
-6. Each participant opens their private link to view only their assigned recipient.
-
-**Important:** The application does not send email. The organiser shares participant links manually.
-
-## System Architecture
-
-The application uses a serverless AWS architecture.
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[User browser] --> B[Amazon CloudFront]
-    B --> C[Private Amazon S3 bucket]
-    A --> D[Amazon API Gateway]
-    D --> E[AWS Lambda - Python 3.13]
-    E --> F[Amazon DynamoDB]
-    E --> G[Amazon CloudWatch Logs]
+    Browser[User browser] --> CloudFront[Amazon CloudFront]
+    CloudFront --> S3[Private Amazon S3 bucket]
+    Browser --> API[Amazon API Gateway]
+    API --> Lambda[AWS Lambda - Python 3.13]
+    Lambda --> DynamoDB[Amazon DynamoDB]
+    Lambda --> Logs[Amazon CloudWatch Logs]
 ```
 
-- The frontend is stored in a private S3 bucket.
-- CloudFront serves the frontend over HTTPS and accesses the bucket through Origin Access Control.
-- API Gateway exposes the application API.
-- Lambda runs the Python backend.
-- DynamoDB stores event, participant, assignment, and token-access records.
-- CloudWatch stores Lambda logs.
+The static frontend is stored in a private S3 bucket. CloudFront reads it through Origin Access Control and redirects viewers to HTTPS. The browser calls API Gateway directly; API Gateway invokes the Lambda function, which stores exchange, participant, assignment, and token-access records in DynamoDB. CloudWatch receives Lambda logs. The resources are defined in `infrastructure/template.yaml`.
 
-The architecture avoids managing application servers. AWS SAM and the CloudFormation template describe the infrastructure.
+The DynamoDB table uses string partition and sort keys, `PK` and `SK`. Event metadata, participant records, and assignment records share an event partition; participant-token access records use a partition based on the SHA-256 hash of the token. DynamoDB TTL is enabled for expiring token records.
 
-## Technology Stack
+## API overview
+
+| Method and route | Purpose |
+|---|---|
+| `GET /health` | Return the health status. |
+| `POST /events` | Create an exchange and return its organiser token. |
+| `POST /events/{event_id}/participants` | Add a participant and return a private link. |
+| `POST /events/{event_id}/assign` | Generate assignments for an exchange. |
+| `GET /participant/{token}` | Return the participant’s exchange details and, when ready, their draw. |
+| `PUT /participant/{token}` | Save the participant’s wishlist. |
+
+## Technology stack
 
 | Area | Technology |
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python 3.13, AWS Lambda |
 | API | Amazon API Gateway |
-| Database | Amazon DynamoDB |
-| Static hosting | Amazon S3 |
-| Content delivery | Amazon CloudFront |
+| Storage | Amazon DynamoDB |
+| Static hosting and delivery | Amazon S3, Amazon CloudFront |
 | Infrastructure | AWS SAM, AWS CloudFormation |
-| Monitoring | Amazon CloudWatch |
-| Testing | Python `unittest`, mock DynamoDB table |
+| Logs | Amazon CloudWatch |
+| Tests | Python `unittest` with a fake table |
 
-## AWS Services
+## Local testing
 
-| AWS service | Purpose in this project |
-|---|---|
-| Amazon S3 | Stores the frontend files in a private bucket. |
-| Amazon CloudFront | Delivers the frontend over HTTPS using an Origin Access Control connection to S3. |
-| Amazon API Gateway | Routes HTTP requests to the Lambda backend. |
-| AWS Lambda | Executes event, participant, wishlist, and assignment logic. |
-| Amazon DynamoDB | Stores exchange data, participants, assignments, and token records. |
-| AWS CloudWatch | Collects Lambda logs for troubleshooting. |
-| AWS SAM / CloudFormation | Defines and deploys the application infrastructure. |
+The test module contains three test methods. Its fake table is not currently compatible with the assignment-writing code: `FakeTable.put_item` accepts only `Item`, while the application passes a `ConditionExpression` as well. `FakeTable` also has no `delete_item` method for the application’s assignment-cleanup path. As a result, the complete workflow test is expected to fail at assignment generation; the suite has not been executed to confirm its current outcome.
 
-## Backend Implementation
-
-The backend is implemented in `backend/functions/app.py`.
-
-The main API operations include:
-
-| Operation | Method and route | Purpose |
-|---|---|---|
-| Health check | `GET /health` | Returns application health information. |
-| Create exchange | `POST /events` | Creates an event and returns the organiser token. |
-| Add participant | `POST /events/{event_id}/participants` | Adds a participant and returns a private link. |
-| Generate assignments | `POST /events/{event_id}/assign` | Generates a random assignment for each participant. |
-| Read participant page | `GET /participant/{token}` | Returns the participant's own exchange details and draw. |
-| Update wishlist | `PUT /participant/{token}` | Saves the participant's wishlist. |
-
-The assignment logic shuffles participant identifiers and checks that no giver is assigned to themselves. It retries the shuffle when a self-assignment occurs.
-
-Assignment records are written individually. If a write or the event-status update fails, the handler attempts to remove the assignment records already created. This is a compensating rollback approach; it is not a single atomic DynamoDB transaction.
-
-## Database Design
-
-The DynamoDB table uses a composite primary key:
-
-- `PK` — partition key (String)
-- `SK` — sort key (String)
-
-The application uses key patterns to group related records:
-
-| Record | Partition key | Sort key |
-|---|---|---|
-| Event metadata | `EVENT#{event_id}` | `META` |
-| Participant | `EVENT#{event_id}` | `PARTICIPANT#{participant_id}` |
-| Assignment | `EVENT#{event_id}` | `ASSIGNMENT#{giver_id}` |
-| Participant token access | `TOKEN#{sha256(token)}` | `ACCESS` |
-
-The token-access record stores the event ID, participant ID, and expiry timestamp. DynamoDB TTL is enabled on the `ttl` attribute.
-
-## Security Considerations
-
-- The S3 frontend bucket blocks public access.
-- CloudFront uses Origin Access Control to read frontend objects.
-- The frontend is delivered over HTTPS through CloudFront.
-- The organiser token is generated using Python's `secrets` module and only its SHA-256 hash is stored.
-- Participant tokens are generated using `secrets`; only their SHA-256 hashes are used as database keys.
-- Participant access records expire after 30 days.
-- Token comparisons for organiser access use `secrets.compare_digest`.
-- API responses include `Cache-Control: no-store`.
-- Private links and tokens must not be published in screenshots, logs, issues, or documentation.
-
-A private participant link is a bearer credential: anyone who obtains it may be able to access that participant's page until the token expires. Share links only with their intended recipients.
-
-## Challenges and Implementation Notes
-
-### DynamoDB assignment write handling
-
-During development, assignment generation returned an HTTP 500 while the backend was using a low-level DynamoDB transaction request. The observed validation error involved a key type mismatch.
-
-The assignment-writing path was changed to use the DynamoDB Table resource's `put_item` method with native Python values. The handler records the keys it has written and attempts to delete those records if a later operation fails. It then updates the event status after the assignment writes.
-
-This resolved the assignment-generation issue observed during the deployed workflow. The resulting implementation uses compensating cleanup rather than an atomic multi-item transaction.
-
-## Testing and Validation
-
-The repository includes `backend/tests/test_workflow.py`. It defines tests for:
-
-- The event creation and participant workflow.
-- Organiser-token rejection.
-- Assignment generation and the no-self-assignment condition.
-- Participant access through private links.
-- Wishlist updates.
-- Invalid and expired participant tokens.
-- Required event-field validation.
-- The minimum participant requirement for assignment generation.
-
-Run the tests from the repository root:
+To invoke the tests from the repository root:
 
 ```bash
 python -m unittest discover -s backend/tests -v
 ```
 
-The tests use a mock table rather than a live DynamoDB table. A passing mock-based test does not replace validation against deployed AWS services.
+The tests use a fake table, not live DynamoDB or other AWS services. The backend imports `boto3`, so it must be available in the local Python environment. This repository does not include a dependency manifest.
 
-## Repository Structure
+## Deploying to AWS
+
+Deployment creates AWS resources that may incur charges. Review the template, account, region, permissions, and expected costs before deploying.
+
+### Prerequisites
+
+- An AWS account and credentials with permission to create the resources in the template.
+- AWS CLI configured for the intended account and region.
+- AWS SAM CLI.
+- A Python 3.13-compatible build environment.
+
+### Build and deploy the infrastructure
+
+Run from the repository root:
+
+```bash
+sam build --template-file infrastructure/template.yaml
+sam deploy --guided --template-file .aws-sam/build/template.yaml
+```
+
+During guided deployment, choose a stack name and retain it for the commands below. The template outputs `ApiUrl`, `FrontendUrl`, `FrontendBucketName`, and `DynamoDBTableName`.
+
+### Configure and upload the frontend
+
+`frontend/js/config.js` defines the API URL with `window.API_BASE_URL`. Before uploading the frontend, set it to the `ApiUrl` output from the stack. The source uses this assignment syntax:
+
+```js
+window.API_BASE_URL = "https://<api-id>.execute-api.<region>.amazonaws.com/Prod";
+```
+
+Use the actual `ApiUrl` output value; do not deploy the placeholder shown above. Then upload the frontend files to the bucket named by `FrontendBucketName`:
+
+```bash
+aws s3 sync frontend/ s3://YOUR_FRONTEND_BUCKET_NAME/
+```
+
+Replace `YOUR_FRONTEND_BUCKET_NAME` with the stack output. The template does not upload the frontend files automatically.
+
+To invalidate the CloudFront cache after an upload, retrieve the distribution ID from the stack:
+
+```bash
+aws cloudformation describe-stack-resource \
+  --stack-name YOUR_STACK_NAME \
+  --logical-resource-id FrontendDistribution \
+  --query "StackResourceDetail.PhysicalResourceId" \
+  --output text
+```
+
+Then use the returned ID:
+
+```bash
+aws cloudfront create-invalidation \
+  --distribution-id YOUR_DISTRIBUTION_ID \
+  --paths "/*"
+```
+
+Replace the stack name and distribution ID placeholders with the values for your deployment.
+
+## Security considerations
+
+- Organiser and participant tokens are generated with Python’s `secrets` module. The backend stores their SHA-256 hashes rather than the raw tokens.
+- Organiser-token checks use `secrets.compare_digest`.
+- Participant links are bearer credentials. Share each link only with its intended participant.
+- Participant access expires after 30 days. The backend checks the expiry timestamp; DynamoDB TTL handles eventual record cleanup.
+- API responses set `Cache-Control: no-store`.
+- The S3 bucket blocks public access; CloudFront uses Origin Access Control to retrieve frontend objects.
+- Do not publish organiser tokens, participant links, or other credentials in screenshots, logs, issues, or documentation. Review the screenshots in `docs/screenshots/` before sharing them.
+
+## Limitations and not implemented
+
+- Email delivery, invitations, and notifications are not implemented. Organisers share links manually.
+- Participants do not have accounts or password-based sign-in.
+- Organiser recovery, exchange resumption after a page refresh, and participant-link reissue are not implemented. Organiser state is held in the browser, and the organiser token is not recoverable from the backend.
+- Assignments are written as individual DynamoDB items. If a later write or status update fails, the handler attempts to delete assignment records already written. This compensating cleanup is not an atomic DynamoDB transaction.
+- Assignment generation retries shuffled orders up to 1,000 times to find one with no self-assignment.
+- Automated tests use a fake table and do not validate behavior against deployed AWS services.
+
+## Repository structure
 
 ```text
 secret-santa-sorted/
+├── .gitignore
+├── README.md
 ├── backend/
 │   ├── functions/
 │   │   └── app.py
@@ -188,6 +176,25 @@ secret-santa-sorted/
 ├── docs/
 │   ├── README.md
 │   └── screenshots/
+│       ├── .gitkeep
+│       ├── 01-aws-cloudformation-stack.png
+│       ├── 02-aws-deployed-resources.png
+│       ├── 03-aws-dynamodb-table.png
+│       ├── 04a-aws-lambda-function.png
+│       ├── 04b-aws-lambda-runtime.png
+│       ├── 05-aws-api-gateway.png
+│       ├── 06-homepage.png
+│       ├── 07-create-event.png
+│       ├── 08-event-created.png
+│       ├── 09-participants-added.png
+│       ├── 10-assignments-generated.png
+│       ├── 11a-participant-one-private-draw.png
+│       ├── 11b-participant-two-private-draw.png
+│       ├── 12-invalid-token-rejected.png
+│       ├── 13-missing-token-rejected.png
+│       ├── 14-required-field-validation.png
+│       ├── 15-cloudwatch-lambda-logs.png
+│       └── 16-cloudfront-website-https.png
 ├── frontend/
 │   ├── css/
 │   │   └── style.css
@@ -201,99 +208,14 @@ secret-santa-sorted/
     └── template.yaml
 ```
 
-## Deployment
+## Documentation and evidence
 
-The infrastructure is defined in `infrastructure/template.yaml` and is intended to be deployed with AWS SAM.
+See [`docs/README.md`](docs/README.md) for the screenshot gallery, captions, and evidence-review guidance. Screenshots are historical snapshots and do not prove that the AWS application is currently deployed or deleted.
 
-### Prerequisites
+## Credits
 
-- An AWS account with permissions to create the resources defined in the template.
-- AWS CLI configured for the intended account and region.
-- AWS SAM CLI installed.
-- Python 3.13-compatible build environment.
-
-### Build and deploy
-
-Run these commands from the repository root:
-
-```bash
-sam build --template-file infrastructure/template.yaml
-sam deploy --guided --template-file .aws-sam/build/template.yaml
-```
-
-After deployment, retrieve the stack outputs:
-
-```bash
-aws cloudformation describe-stacks \
-  --stack-name secret-santa-sorted \
-  --query "Stacks[0].Outputs" \
-  --output table
-```
-
-Use the newly generated API and frontend URLs from the outputs when configuring the frontend. Upload the frontend files to the newly created bucket and invalidate the CloudFront cache after updating hosted files.
-
-> Deployment creates AWS resources that may incur charges. Review the resources, region, pricing, and expected costs before deploying. The previous development stack has been deleted; historical URLs and resource identifiers should not be reused as active endpoints.
-
-## Screenshots and Evidence
-
-The screenshots below are stored in [`docs/screenshots/`](docs/screenshots/). They are embedded as repository evidence; open each image to inspect its actual contents.
-
-![Screenshot 01](docs/screenshots/01-aws-cloudformation-stack.png)
-
-![Screenshot 02](docs/screenshots/02-aws-deployed-resources.png)
-
-![Screenshot 03](docs/screenshots/03-aws-dynamodb-table.png)
-
-![Screenshot 04a](docs/screenshots/04a-aws-lambda-function.png)
-
-![Screenshot 04b](docs/screenshots/04b-aws-lambda-runtime.png)
-
-![Screenshot 05](docs/screenshots/05-aws-api-gateway.png)
-
-![Screenshot 06](docs/screenshots/06-homepage.png)
-
-![Screenshot 07](docs/screenshots/07-create-event.png)
-
-![Screenshot 08](docs/screenshots/08-event-created.png)
-
-![Screenshot 09](docs/screenshots/09-participants-added.png)
-
-![Screenshot 10](docs/screenshots/10-assignments-generated.png)
-
-![Screenshot 11a](docs/screenshots/11a-participant-one-private-draw.png)
-
-![Screenshot 11b](docs/screenshots/11b-participant-two-private-draw.png)
-
-![Screenshot 12](docs/screenshots/12-invalid-token-rejected.png)
-
-![Screenshot 13](docs/screenshots/13-missing-token-rejected.png)
-
-![Screenshot 14](docs/screenshots/14-required-field-validation.png)
-
-![Screenshot 15](docs/screenshots/15-cloudwatch-lambda-logs.png)
-
-![Screenshot 16](docs/screenshots/16-cloudfront-website-https.png)
-
-## Limitations and Possible Improvements
-
-- Participant links are shared manually; email delivery is not implemented.
-- Participants do not have accounts or password-based sign-in.
-- A private link is a bearer credential and must be handled carefully.
-- The current assignment write-and-cleanup process is not an atomic transaction.
-- The current implementation supports up to 40 participants per exchange.
-- Organiser recovery and participant-link reissue flows are not implemented.
-- Future work could add automated notifications, stronger organiser recovery, and additional integration tests against a temporary AWS environment.
-
-## Hackathon
-
-**Event:** Winter Hacks 2026  
-**Organisers:** WeMakeDevs × AWS Builder Center  
-**Team:** ByteForce
+Built by Team ByteForce for Winter Hacks 2026, organised by WeMakeDevs and AWS Builder Center.
 
 ## Contributions
 
-- [sivakumar9867](https://github.com/sivakumar9867) — Project contribution
-
----
-
-*This README describes the implementation and evidence present in this repository. Screenshots and historical deployment evidence do not mean the AWS application is currently running.*
+- [sivakumar9867](https://github.com/sivakumar9867) — Contributor
