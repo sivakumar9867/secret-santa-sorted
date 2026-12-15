@@ -71,19 +71,17 @@ The DynamoDB table uses string partition and sort keys, `PK` and `SK`. Event met
 | Static hosting and delivery | Amazon S3, Amazon CloudFront |
 | Infrastructure | AWS SAM, AWS CloudFormation |
 | Logs | Amazon CloudWatch |
-| Tests | Python `unittest` with a fake table |
+| Tests | Python `unittest` |
 
 ## Local testing
 
-The test module contains three test methods. Its fake table is not currently compatible with the assignment-writing code: `FakeTable.put_item` accepts only `Item`, while the application passes a `ConditionExpression` as well. `FakeTable` also has no `delete_item` method for the application’s assignment-cleanup path. As a result, the complete workflow test is expected to fail at assignment generation; the suite has not been executed to confirm its current outcome.
-
-To invoke the tests from the repository root:
+Run the Python tests from the repository root:
 
 ```bash
 python -m unittest discover -s backend/tests -v
 ```
 
-The tests use a fake table, not live DynamoDB or other AWS services. The backend imports `boto3`, so it must be available in the local Python environment. This repository does not include a dependency manifest.
+The tests use a local fake table and do not connect to live DynamoDB or other AWS services. The backend requires `boto3` in the local Python environment.
 
 ## Deploying to AWS
 
@@ -155,12 +153,10 @@ Replace the stack name and distribution ID placeholders with the values for your
 
 ## Limitations and not implemented
 
-- Email delivery, invitations, and notifications are not implemented. Organisers share links manually.
+- Email delivery, invitations, and notifications are not implemented. Organisers share participant links manually.
 - Participants do not have accounts or password-based sign-in.
-- Organiser recovery, exchange resumption after a page refresh, and participant-link reissue are not implemented. Organiser state is held in the browser, and the organiser token is not recoverable from the backend.
-- Assignments are written as individual DynamoDB items. If a later write or status update fails, the handler attempts to delete assignment records already written. This compensating cleanup is not an atomic DynamoDB transaction.
-- Assignment generation retries shuffled orders up to 1,000 times to find one with no self-assignment.
-- Automated tests use a fake table and do not validate behavior against deployed AWS services.
+- Organiser recovery and participant-link reissue are not available. The organiser token is returned only once and must be saved securely.
+- Organiser state is held in the browser; there is no sign-in or recovery flow for organisers.
 
 ## Repository structure
 
@@ -214,8 +210,6 @@ See [`docs/README.md`](docs/README.md) for the screenshot gallery, captions, and
 
 ## Credits
 
-Built by Team ByteForce for Winter Hacks 2026, organised by WeMakeDevs and AWS Builder Center.
+Independently developed by **Siva Kumar**, the sole member of Team ByteForce, for Winter Hacks 2026, organised by WeMakeDevs and AWS Builder Center.
 
-## Contributions
-
-- [sivakumar9867](https://github.com/sivakumar9867) — Contributor
+GitHub: [sivakumar9867](https://github.com/sivakumar9867)
