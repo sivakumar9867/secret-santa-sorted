@@ -1,5 +1,7 @@
-# Project Screenshots
+# Screenshots
 
-Place the project's evidence screenshots in this folder. Use numbered filenames so they appear in the same order as the README walkthrough.
+Upload the project's screenshots and visual evidence in this folder.
 
-Before uploading, remove or blur organiser tokens, participant access tokens, private links, account identifiers, and any other credentials.
+Suggested groups include application workflow, AWS infrastructure, security validation, and CloudWatch monitoring.
+
+Before uploading, blur or remove organiser tokens, participant access tokens, private links, credentials, and other sensitive information.
