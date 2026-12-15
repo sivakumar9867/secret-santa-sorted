@@ -79,17 +79,3 @@ CloudWatch displays Lambda runtime and invocation records, including `INIT`, `ST
 ![Visually verified: application homepage displayed at a CloudFront domain](screenshots/16-cloudfront-website-https.png)
 
 The browser shows the application homepage at a CloudFront domain. The scheme is not legible in the captured address bar, so this image alone does not verify HTTPS.
-
-## Security and redaction checklist
-
-Before adding or sharing screenshots:
-
-- [ ] Inspect the image itself; do not rely on its filename or an earlier review.
-- [ ] Redact organiser tokens, participant tokens, private links, and other bearer credentials.
-- [ ] If an exposed link may still work, invalidate it or remove the associated test exchange.
-- [ ] Review AWS account IDs, ARNs, usernames, resource names, API identifiers, and endpoints; redact details that should not be public.
-- [ ] Check browser address bars, console panels, logs, and background windows for secrets or personal information.
-- [ ] Use disposable sample data, and confirm names, email addresses, wishlists, and assignment pairings are safe to publish.
-- [ ] Re-open each redacted image and confirm sensitive values are no longer readable.
-
-A participant private link grants access to that participant’s page to anyone who possesses the link until the token expires. Never include an unredacted link in public documentation.
