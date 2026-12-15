@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Secret Santa | Secret Santa, Sorted</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
+  <script src="js/participant.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">Secret Santa<span>, Sorted</span></a>
+    <span class="season">Your private exchange page</span>
+  </header>
+
+  <main class="container participant-container">
+    <section class="hero">
+      <p class="eyebrow">YOUR FESTIVE SURPRISE</p>
+      <h1>Your Secret Santa <span>draw.</span></h1>
+      <p>This page is private. Keep your assignment a secret.</p>
+    </section>
+
+    <section class="panel">
+      <div id="loading" class="muted">Loading your exchange...</div>
+      <div id="participant-content" class="hidden">
+        <p class="eyebrow">HELLO</p>
+        <h2 id="your-name"></h2>
+        <div class="details">
+          <p>Exchange: <strong id="event-name"></strong></p>
+          <p>Gift budget: <strong id="budget"></strong></p>
+          <p>Exchange date: <strong id="exchange-date"></strong></p>
+        </div>
+
+        <div class="gift-card">
+          <p class="eyebrow">YOU ARE GIFTING</p>
+          <h2 id="recipient-name">Assignments are not ready yet</h2>
+          <p id="recipient-wishlist" class="muted"></p>
+        </div>
+
+        <label>Your gift preferences / wishlist
+          <textarea id="wishlist" rows="5" maxlength="2000" placeholder="Share gift ideas, interests, sizes, or things you would enjoy..."></textarea>
+        </label>
+        <button id="save-wishlist" class="button" type="button">Save preferences</button>
+        <p id="save-message" class="muted" aria-live="polite"></p>
+      </div>
+      <div id="error-message" class="error hidden" role="alert"></div>
+    </section>
+  </main>
+
+  <footer>Secret Santa, Sorted · Keep the surprise alive.</footer>
+</body>
+</html>

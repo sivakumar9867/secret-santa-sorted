@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa, Sorted</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">Secret Santa<span>, Sorted</span></a>
+    <span class="season">A little magic. A fair exchange.</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">THE FESTIVE GIFT EXCHANGE</p>
+      <h1>Make gifting <span>simple.</span></h1>
+      <p>Create your exchange, invite your people, and let the draw decide who gifts whom.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">STEP 01</p><h2>Create your exchange</h2></div>
+      </div>
+      <form id="create-form">
+        <div class="field-grid">
+          <label>Exchange name<input id="event-name" required maxlength="100" placeholder="e.g. Office Christmas 2026"></label>
+          <label>Organiser name<input id="organizer-name" required maxlength="100" placeholder="Your name"></label>
+          <label>Gift budget<input id="budget" type="number" min="1" step="0.01" required placeholder="e.g. 500"></label>
+          <label>Exchange date<input id="exchange-date" type="date" required></label>
+        </div>
+        <button class="button" type="submit">Create exchange</button>
+      </form>
+      <div id="event-result" class="result hidden" aria-live="polite"></div>
+    </section>
+
+    <section id="manage-section" class="panel hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">STEP 02</p><h2>Add participants</h2></div>
+        <span id="event-status" class="status">OPEN</span>
+      </div>
+      <p class="muted">Add each participant. Save the private link shown after adding them.</p>
+      <form id="participant-form">
+        <div class="field-grid">
+          <label>Participant name<input id="participant-name" required maxlength="100" placeholder="Full name"></label>
+          <label>Email (optional)<input id="participant-email" type="email" placeholder="name@example.com"></label>
+        </div>
+        <button class="button" type="submit">Add participant</button>
+      </form>
+      <div id="participant-result" class="result hidden" aria-live="polite"></div>
+      <div id="participant-list" class="participant-list"></div>
+      <button id="assign-button" class="button button-dark" type="button">Generate Secret Santa assignments</button>
+      <div id="assign-result" class="result hidden" aria-live="polite"></div>
+    </section>
+
+    <section class="note">
+      <strong>Private by design.</strong>
+      Each participant receives a unique link to view only their own assignment.
+    </section>
+  </main>
+
+  <footer>Secret Santa, Sorted · Built for Winter Hacks 2026</footer>
+</body>
+</html>

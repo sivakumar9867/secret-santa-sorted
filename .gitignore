@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AWS SAM build artifacts
+.aws-sam/
+
+# AWS credentials and local configuration
+.aws/
+.aws-sam/
+samconfig.toml
+
+# Python cache
+__pycache__/
+*.py[cod]
