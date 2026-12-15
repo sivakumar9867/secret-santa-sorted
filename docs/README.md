@@ -34,12 +34,6 @@ The participant page displays an error stating that the private link is invalid 
 
 The participant page reports that its private link is missing the access token.
 
-### Screenshots withheld pending review
-
-The current `09-participants-added.png` and `10-assignments-generated.png` images visibly expose participant private-link tokens. **Do not publish or embed them until the tokens have been redacted and the replacement images visually checked.** If the links may still be valid, invalidate them or remove the associated test exchange.
-
-Screenshots `11a-participant-one-private-draw.png` and `11b-participant-two-private-draw.png` show reciprocal draws for the two-person sample exchange. Together, they reveal the complete sample assignment. Keep them out of the public gallery unless that pairing and the sample data are confirmed safe to disclose.
-
 ## AWS infrastructure evidence
 
 ### Stack and resources
